@@ -23,9 +23,6 @@ jobs:
           distribution: 'temurin'
           java-version: '17'
 
-      - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
-
       - name: Initialize Capacitor & Inject Native Mic Permissions
         run: |
           python3 -c 'import json; json.dump({"name":"tara-os","version":"1.0.0","private":True}, open("package.json","w"))'
