@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="ml">
+<head>
+<meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"/>
+<title>TARA (താര) OS</title>
+<style>
+:root{--bg:#050811;--card:#0f172a;--cyan:#38bdf8;--violet:#8b5cf6;--text:#f8fafc;--muted:#94a3b8}
+*{box-sizing:border-box;margin:0;padding:0;font-family:system-ui,-apple-system,sans-serif}
+body{background:var(--bg);color:var(--text);min-height:100vh;display:flex;flex-direction:column;overflow-x:hidden}
+.hidden{display:none!important}
+.glass{background:rgba(15,23,42,.95);border:1px solid rgba(56,189,248,.35);border-radius:18px}
+#pin-screen{position:fixed;inset:0;background:var(--bg);z-index:999;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:20px}
+.orb{width:88px;height:88px;border-radius:50%;background:radial-gradient(circle,var(--cyan),var(--violet));box-shadow:0 0 35px rgba(56,189,248,.6);margin-bottom:14px;transition:.3s}
+.orb.listening{transform:scale(1.16);box-shadow:0 0 55px #22d3ee,0 0 80px #a855f7}
+.pin-dots{display:flex;gap:14px;margin:14px 0 20px}
+.dot{width:14px;height:14px;border-radius:50%;border:2px solid var(--cyan)}
+.dot.filled{background:var(--cyan);box-shadow:0 0 10px var(--cyan)}
+.keypad{display:grid;grid-template-columns:repeat(3,70px);gap:12px}
+.key{height:60px;border-radius:16px;border:1px solid rgba(56,189,248,.3);background:var(--card);color:var(--text);font-size:22px;font-weight:600}
+.key:active{background:var(--cyan);color:#000}
+header{padding:11px 13px;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid rgba(56,189,248,.18);flex-wrap:wrap;gap:6px}
+.badge{font-size:11px;padding:4px 8px;border-radius:99px;background:rgba(56,189,248,.15);color:var(--cyan);border:1px solid rgba(56,189,248,.3)}
+.icon-btn{background:var(--card);border:1px solid rgba(255,255,255,.18);color:var(--text);padding:6px 10px;border-radius:11px;font-size:12px}
+.icon-btn.on{border-color:var(--cyan);color:var(--cyan);background:rgba(56,189,248,.15)}
+.voice-hub{display:flex;flex-direction:column;align-items:center;padding:12px 16px 6px;text-align:center}
+.live-btn{margin-top:8px;padding:10px 22px;border-radius:99px;border:none;font-weight:700;font-size:13px;background:linear-gradient(135deg,var(--cyan),var(--violet));color:#030712}
+.live-btn.active{background:#ef4444;color:#fff}
+#chat-box{flex:1;padding:10px 13px;overflow-y:auto;display:flex;flex-direction:column;gap:10px}
+.msg{padding:10px 12px;border-radius:15px;font-size:14px;line-height:1.5;white-space:pre-wrap;word-break:break-word}
+.msg.user{align-self:flex-end;background:rgba(139,92,246,.25);border:1px solid rgba(139,92,246,.4);max-width:85%}
+.msg.tara{align-self:flex-start;background:var(--card);border:1px solid rgba(56,189,248,.25);width:100%}
+.copy-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:5px;padding-bottom:4px;border-bottom:1px solid rgba(255,255,255,.08);font-size:11px;color:var(--cyan)}
+.copy-btn{background:rgba(56,189,248,.2);border:1px solid var(--cyan);color:var(--cyan);padding:2px 9px;border-radius:8px;font-size:11px}
+.bottom-panel{padding:9px 13px 15px;border-top:1px solid rgba(56,189,248,.18);background:#070b19}
+.skills-row{display:flex;gap:6px;overflow-x:auto;padding-bottom:8px}
+.skill-chip{white-space:nowrap;font-size:11px;padding:5px 10px;border-radius:99px;background:var(--card);border:1px solid rgba(255,255,255,.15);color:var(--muted)}
+.skill-chip.selected{border-color:var(--cyan);color:var(--cyan);background:rgba(56,189,248,.15)}
+.input-bar{display:flex;gap:8px}
+input,textarea{flex:1;background:var(--card);border:1px solid rgba(56,189,248,.3);color:var(--text);padding:10px 12px;border-radius:13px;font-size:14px;outline:none}
+.send-btn{background:var(--cyan);color:#000;border:none;padding:0 16px;border-radius:13px;font-weight:700}
+#settings-modal{position:fixed;inset:0;background:rgba(0,0,0,.88);z-index:900;display:flex;align-items:center;justify-content:center;padding:14px}
+.modal-card{width:100%;max-width:430px;padding:16px;display:flex;flex-direction:column;gap:10px;max-height:90vh;overflow-y:auto}
+label{font-size:12px;color:var(--cyan);display:block;margin-bottom:3px}
+</style>
+</head>
+<body>
+<div id="pin-screen">
+  <div class="orb"></div><h2>TARA NEURAL OS</h2>
+  <p id="pin-hint" style="font-size:12px;color:var(--muted)">അബി, 4-അക്ക PIN നൽകുക (Default: 2026)</p>
+  <div class="pin-dots" id="pin-dots"><div class="dot"></div><div class="dot"></div><div class="dot"></div><div class="dot"></div></div>
+  <div class="keypad" id="keypad"></div>
+</div>
+<header>
+  <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap">
+    <strong style="color:var(--cyan);font-size:15px">TARA (താര)</strong>
+    <span class="badge" id="battery-badge">🔋 100%</span>
+    <span class="badge" id="model-badge">AI: Auto</span>
+  </div>
+  <div style="display:flex;gap:5px">
+    <button class="icon-btn on" id="search-btn" onclick="toggleSearch()">🌐 Search: ON</button>
+    <button class="icon-btn" id="eco-btn" onclick="toggleEco()">⚡ Eco</button>
+    <button class="icon-btn" onclick="openSet()">⚙</button>
+  </div>
+</header>
+<div class="voice-hub">
+  <div class="orb" id="main-orb"></div>
+  <div id="voice-status" style="font-size:12px;color:var(--cyan)">"ഹേ താര" അല്ലെങ്കിൽ Live Voice അമർത്തുക</div>
+  <button class="live-btn" id="live-btn" onclick="toggleLive()">🎙️ LIVE VOICE ON</button>
+</div>
+<div id="chat-box"></div>
+<div class="bottom-panel">
+  <div class="skills-row" id="skills-row"></div>
+  <div class="input-bar">
+    <input id="user-input" placeholder="അബി, എന്താണ് അറിയേണ്ടത്?..." onkeydown="if(event.key==='Enter')sendMsg()"/>
+    <button class="send-btn" onclick="sendMsg()">Send</button>
+  </div>
+</div>
+<div id="settings-modal" class="hidden">
+  <div class="glass modal-card">
+    <div style="display:flex;justify-content:space-between;align-items:center">
+      <h3>⚙ TARA Engine & Skill Vault</h3><button class="icon-btn" onclick="closeSet()">✕</button>
+    </div>
+    <div><label>Gemini API Key</label><input type="password" id="api-in" placeholder="AIzaSy..."/></div>
+    <div><label>Security PIN (4 Digits)</label><input type="number" id="pin-in" placeholder="2026"/></div>
+    <div><label>Self-Upgrading Rules & Memory</label><textarea id="rules-in" rows="4"></textarea></div>
+    <button class="send-btn" style="padding:12px" onclick="saveSet()">Save & Connect AI Engine</button>
+  </div>
+</div>
+<script>
+const SKILLS={"Auto":"Detect topic and apply matching workspace skill without mixing workspaces.","സിദ്ധാന്തതാര YouTube":"Malayalam-first high-retention YouTube scripts, Vox visuals, 6:30-8:30 PM IST upload, no watermarks.","Trading Code 2026":"Respond in Malayalam. Apply TradeX price-action: FTC, MTC, ROC, SRIA, 1H Flip, 1m Gold scalping, FMS risk rules.","Dropshipping Lab":"Indian & global dropshipping product analysis, margin/ROAS/RTO, ad hooks.","കുടിൽ വ്യവസായം":"Kerala home-based cleaning products business, formulation, costing, licensing.","TARA App Studio":"Zero-bug software architecture, free app platforms, self-upgrading rules."};
+let S={pin:localStorage.getItem("tara_pin")||"2026",ep:"",key:localStorage.getItem("tara_key")||"",mod:localStorage.getItem("tara_mod")||"gemini-2.5-flash",rules:localStorage.getItem("tara_rules")||"Always call user അബി (Abi). Reply in natural clear Malayalam with essential English technical terms.",sk:"Auto",live:false,eco:false,srch:true};
+const kp=document.getElementById("keypad");
+[1,2,3,4,5,6,7,8,9,"C",0,"⌫"].forEach(k=>{let b=document.createElement("button");b.className="key";b.textContent=k;b.onclick=()=>{if(k==="C")S.ep="";else if(k==="⌫")S.ep=S.ep.slice(0,-1);else if(S.ep.length<4)S.ep+=k;document.querySelectorAll(".dot").forEach((d,i)=>d.classList.toggle("filled",i<S.ep.length));if(S.ep.length===4){if(S.ep===S.pin){document.getElementById("pin-screen").classList.add("hidden");speak("സ്വാഗതം അബി, ഞാൻ താര. എന്ത് സഹായമാണ് വേണ്ടത്?");S.key?discover():openSet()}else{S.ep="";document.querySelectorAll(".dot").forEach(d=>d.classList.remove("filled"));document.getElementById("pin-hint").textContent="❌ തെറ്റായ PIN! വീണ്ടും ശ്രമിക്കുക (2026)";document.getElementById("pin-hint").style.color="#ef4444"}}};kp.appendChild(b)});
+function renderSk(){const r=document.getElementById("skills-row");r.innerHTML="";Object.keys(SKILLS).forEach(k=>{let c=document.createElement("button");c.className="skill-chip"+(S.sk===k?" selected":"");c.textContent=k;c.onclick=()=>{S.sk=k;renderSk()};r.appendChild(c)})}renderSk();
+function toggleSearch(){S.srch=!S.srch;let b=document.getElementById("search-btn");b.textContent=S.srch?"🌐 Search: ON":"🌐 Search: OFF";b.classList.toggle("on",S.srch)}
+if(navigator.getBattery)navigator.getBattery().then(b=>{const u=()=>{let p=Math.round(b.level*100);document.getElementById("battery-badge").textContent=`🔋 ${p}%`;if(p<=50&&!S.eco){S.eco=true;document.getElementById("main-orb").style.boxShadow="none";document.getElementById("eco-btn").classList.add("on");document.getElementById("battery-badge").textContent=`⚡ ${p}% Eco`}};u();b.addEventListener("levelchange",u)});
+function toggleEco(){S.eco=!S.eco;document.getElementById("eco-btn").classList.toggle("on",S.eco);document.getElementById("main-orb").style.boxShadow=S.eco?"none":"0 0 35px rgba(56,189,248,.6)";addMsg("tara",S.eco?"⚡ ബാറ്ററി സേവർ (Eco) ഓൺ ആക്കി അബി.":"🚀 ഫുൾ പെർഫോമൻസ് മോഡ് ഓൺ ആക്കി അബി.")}
+async function discover(){if(!S.key)return;try{let r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${S.key}`),d=await r.json();if(d.models){let f=d.models.find(m=>m.name.includes("flash")&&!m.name.includes("lite")&&m.supportedGenerationMethods?.includes("generateContent"))||d.models.find(m=>m.name.includes("flash")&&m.supportedGenerationMethods?.includes("generateContent"));if(f){S.mod=f.name.replace("models/","");localStorage.setItem("tara_mod",S.mod);document.getElementById("model-badge").textContent=S.mod}}}catch(e){}}
+function openSet(){document.getElementById("api-in").value=S.key;document.getElementById("pin-in").value=S.pin;document.getElementById("rules-in").value=S.rules;document.getElementById("settings-modal").classList.remove("hidden")}
+function closeSet(){document.getElementById("settings-modal").classList.add("hidden")}
+async function saveSet(){S.key=document.getElementById("api-in").value.trim();let np=document.getElementById("pin-in").value.trim();if(np.length===4)S.pin=np;S.rules=document.getElementById("rules-in").value.trim();localStorage.setItem("tara_key",S.key);localStorage.setItem("tara_pin",S.pin);localStorage.setItem("tara_rules",S.rules);await discover();closeSet();addMsg("tara",`✅ സെറ്റിംഗ്സ് സേവ് ചെയ്തു അബി! എഞ്ചിൻ: ${S.mod}`)}
+async function callAPI(pl,sr){let b=JSON.parse(JSON.stringify(pl));if(sr)b.tools=[{googleSearch:{}}];let r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${S.mod}:generateContent?key=${S.key}`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(b)});return await r.json()}
+async function sendMsg(vt=null){let inp=document.getElementById("user-input"),txt=(vt||inp.value).trim();if(!txt)return;if(!vt)inp.value="";addMsg("user",txt);if(!S.key){addMsg("tara","അബി, ⚙ Settings തുറന്ന് Gemini API Key നൽകൂ.");openSet();return}if(txt.includes("സേവ് ചെയ്യ്")||txt.includes("ഓർത്തു വെക്ക്")||txt.includes("അപ്ഡേറ്റ് ചെയ്യ്")){S.rules+="\n- "+txt;localStorage.setItem("tara_rules",S.rules)}let pl={systemInstruction:{parts:[{text:`You are TARA (താര), J.A.R.V.I.S. AI assistant for Abiljith (always call him അബി). Reply in natural clear Malayalam. Workspace: ${S.sk} (${SKILLS[S.sk]}). Rules: ${S.rules}`}]},contents:[{role:"user",parts:[{text:txt}]}]};try{document.getElementById("voice-status").textContent="താര ചിന്തിക്കുന്നു...";let d=await callAPI(pl,S.srch);if(d?.error&&S.srch)d=await callAPI(pl,false);let rep=d?.candidates?.[0]?.content?.parts?.map(p=>p.text).join("\n")||("API Error: "+(d?.error?.message||"Unknown"));addMsg("tara",rep);if(S.live)speak(rep);document.getElementById("voice-status").textContent=S.live?"🎙️ Live Listening...":"തയ്യാറാണ് അബി"}catch(e){addMsg("tara","നെറ്റ്‌വർക്ക് എറർ അബി: "+e.message)}}
+function addMsg(role,txt){let box=document.getElementById("chat-box"),div=document.createElement("div");div.className="msg "+role;if(role==="tara"){let top=document.createElement("div");top.className="copy-top";top.innerHTML=`<span>TARA • ${S.sk}</span>`;let cb=document.createElement("button");cb.className="copy-btn";cb.textContent="📋 Copy";cb.onclick=()=>{navigator.clipboard.writeText(txt);cb.textContent="✅ Copied";setTimeout(()=>cb.textContent="📋 Copy",1500)};top.appendChild(cb);div.appendChild(top)}let bd=document.createElement("div");bd.textContent=txt;div.appendChild(bd);box.appendChild(div);box.scrollTop=box.scrollHeight}
+let rec=null;
+function toggleLive(){S.live=!S.live;let b=document.getElementById("live-btn"),o=document.getElementById("main-orb");if(S.live){b.textContent="⏹ STOP LIVE VOICE";b.classList.add("active");o.classList.add("listening");startRec()}else{b.textContent="🎙️ LIVE VOICE ON";b.classList.remove("active");o.classList.remove("listening");window.speechSynthesis.cancel();if(rec)try{rec.stop()}catch(e){}document.getElementById("voice-status").textContent="Live Voice നിർത്തി"}}
+function startRec(){const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR){document.getElementById("voice-status").textContent="⚠️ Voice സപ്പോർട്ട് ഇല്ല";return}rec=new SR();rec.lang="ml-IN";rec.onstart=()=>document.getElementById("voice-status").textContent="🎙️ അബി സംസാരിക്കൂ...";rec.onresult=e=>sendMsg(e.results[0][0].transcript);rec.onend=()=>{if(S.live&&!window.speechSynthesis.speaking)setTimeout(()=>{if(S.live)startRec()},800)};rec.onerror=()=>{if(S.live)setTimeout(()=>{if(S.live)startRec()},1200)};rec.start()}
+function speak(txt){if(!window.speechSynthesis)return;window.speechSynthesis.cancel();if(rec)try{rec.stop()}catch(e){}let u=new SpeechSynthesisUtterance(txt.replace(/[*#`]/g,"").slice(0,600));u.lang="ml-IN";u.pitch=1.15;u.rate=1.02;u.onend=()=>{if(S.live)setTimeout(()=>startRec(),800)};window.speechSynthesis.speak(u)}
+</script>
+</body>
+</html>
