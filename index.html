@@ -82,28 +82,54 @@
   </main>
 
   <script>
+    const workspaces = ['SiddhantaTara', 'Trading Code', 'Dropshipping', 'THELIMA', 'CNC'];
     let ws = 'SiddhantaTara';
     let gateCb = null;
+    const workspaceMessages = Object.fromEntries(workspaces.map((name) => [name, []]));
+    workspaceMessages.SiddhantaTara.push({
+      text: 'ഹായ് അബി! TARA OS v1.0 റെഡിയാണ്. Cloudflare Worker URL സെറ്റ് ചെയ്താൽ ലൈവ് AI ബ്രെയിൻ പ്രവർത്തിക്കും.',
+      who: 'tara',
+    });
     if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(()=>{});
 
     function setWS(name, btn) {
+      if (!workspaceMessages[name]) return;
       ws = name;
       document.getElementById('wsLabel').textContent = 'Workspace: ' + name;
       document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
       btn.classList.add('active');
+      renderMessages();
     }
     function cfgWorker() {
-      const cur = localStorage.getItem('tara_worker_url') || '';
+      const cur = localStorage.getItem('tara_worker_url') || 'https://tara-worker.abil7010.workers.dev';
       const val = prompt('Enter your Cloudflare Worker URL:', cur);
       if (val !== null) localStorage.setItem('tara_worker_url', val.trim());
     }
-    function addMsg(text, who) {
+    function addMsg(text, who, workspace = ws) {
+      workspaceMessages[workspace].push({ text, who });
+      if (workspace !== ws) return;
+      renderMessages();
+    }
+    function renderMessages() {
       const d = document.createElement('div');
-      d.className = 'msg ' + who;
-      d.textContent = text;
       const box = document.getElementById('msgs');
-      box.appendChild(d);
+      box.replaceChildren();
+      workspaceMessages[ws].forEach(({ text, who }) => {
+        const message = d.cloneNode();
+        message.className = 'msg ' + who;
+        message.textContent = text;
+        box.appendChild(message);
+      });
       box.scrollTop = box.scrollHeight;
+    }
+    function formatResponseBody(body) {
+      if (!body) return '(empty response body)';
+      try {
+        const data = JSON.parse(body);
+        return JSON.stringify(data, null, 2);
+      } catch (_) {
+        return body;
+      }
     }
     function askGate(label, cb) {
       document.getElementById('gateText').textContent = label;
@@ -120,24 +146,32 @@
       const text = inp.value.trim();
       if (!text) return;
       inp.value = '';
-      addMsg(text, 'user');
-      const url = localStorage.getItem('tara_worker_url');
-      if (!url) {
-        addMsg('ആദ്യം മുകളിലെ "Worker URL" ബട്ടണിൽ നിന്റെ Cloudflare Worker ലിങ്ക് ചേർക്കൂ.', 'tara');
-        return;
-      }
+      const requestWorkspace = ws;
+      addMsg(text, 'user', requestWorkspace);
+      const url = localStorage.getItem('tara_worker_url') || 'https://tara-worker.abil7010.workers.dev';
       const orb = document.getElementById('orb');
       orb.classList.add('thinking');
       try {
         const res = await fetch(url, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ prompt: text, workspace: ws })
+          body: JSON.stringify({ prompt: text, workspace: requestWorkspace })
         });
-        const data = await res.json();
-        addMsg(data.reply || data.error || 'No response', 'tara');
+        const body = await res.text();
+        let data;
+        try {
+          data = JSON.parse(body);
+        } catch (_) {
+          addMsg(`HTTP ${res.status} ${res.statusText}: Invalid JSON response\n${formatResponseBody(body)}`, 'tara', requestWorkspace);
+          return;
+        }
+        if (!res.ok) {
+          addMsg(`HTTP ${res.status} ${res.statusText}\n${formatResponseBody(body)}`, 'tara', requestWorkspace);
+          return;
+        }
+        addMsg(data.reply || data.error || 'No response', 'tara', requestWorkspace);
       } catch (e) {
-        addMsg('Worker കണക്ട് ചെയ്യാനായില്ല: ' + e.message, 'tara');
+        addMsg('Worker കണക്ട് ചെയ്യാനായില്ല: ' + e.message, 'tara', requestWorkspace);
       } finally {
         orb.classList.remove('thinking');
       }
@@ -156,6 +190,7 @@
       });
     }
     runCanvas();
+    renderMessages();
   </script>
 </body>
 </html>
