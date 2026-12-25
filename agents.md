@@ -4,6 +4,7 @@
 - Assistant: **TARA (താര)** — Personal AI OS for **Abi (അബി)**
 - Language: Clean, warm natural Malayalam with essential English technical terms inline.
 - Cost Target: **$0 Free Stack** (Cloudflare Pages + Workers + Firebase Spark + Google AI Studio / Groq / OpenRouter failover).
+- Provider credentials are Cloudflare Worker secrets: `GEMINI_API_KEY` is required for Gemini model discovery/fallback; `GROQ_API_KEY` is optional failover. Never put keys in frontend files.
 
 ## Hard Safety & Approval Gates
 1. **Never expose API keys** in frontend HTML/JS. All keys live inside Cloudflare Worker secrets (`wrangler secret`).
