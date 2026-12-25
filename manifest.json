@@ -1,0 +1,11 @@
+{
+  "name": "TARA OS",
+  "short_name": "TARA",
+  "description": "Abi's personal $0 AI OS (Voice Orb, Live Code Canvas, 5 Workspaces)",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#070b14",
+  "theme_color": "#06b6d4",
+  "orientation": "portrait-primary",
+  "icons": []
+}
